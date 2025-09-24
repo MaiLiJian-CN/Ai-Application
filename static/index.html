@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI聊天助手</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome图标 -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 引入marked.js用于Markdown解析 -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- 引入highlight.js用于代码高亮 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/github-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/lib/highlight.min.js"></script>
+  
+  <!-- 配置Tailwind自定义颜色和字体 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            dark: '#1E293B',
+            light: '#F8FAFC'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .scrollbar-hide {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .message-appear {
+        animation: fadeIn 0.3s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+  
+  <!-- Markdown样式 -->
+  <style>
+    .markdown-content h1 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 1rem 0 0.5rem 0;
+    }
+    .markdown-content h2 {
+      font-size: 1.25rem;
+      font-weight: bold;
+      margin: 0.75rem 0 0.5rem 0;
+    }
+    .markdown-content h3 {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin: 0.75rem 0 0.5rem 0;
+    }
+    .markdown-content p {
+      margin-bottom: 0.75rem;
+      line-height: 1.6;
+    }
+    .markdown-content ul, .markdown-content ol {
+      margin: 0.75rem 0 0.75rem 1.5rem;
+    }
+    .markdown-content ul {
+      list-style-type: disc;
+    }
+    .markdown-content ol {
+      list-style-type: decimal;
+    }
+    .markdown-content li {
+      margin-bottom: 0.25rem;
+    }
+    .markdown-content a {
+      color: #3B82F6;
+      text-decoration: underline;
+    }
+    .markdown-content blockquote {
+      border-left: 4px solid #e2e8f0;
+      padding-left: 0.75rem;
+      margin: 0.75rem 0;
+      color: #64748b;
+      font-style: italic;
+    }
+    .markdown-content pre {
+      background-color: #1e293b;
+      color: #f8fafc;
+      padding: 1rem;
+      border-radius: 0.375rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+      font-family: 'Fira Code', monospace;
+    }
+    .markdown-content code {
+      background-color: #e2e8f0;
+      padding: 0.125rem 0.25rem;
+      border-radius: 0.25rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.9rem;
+    }
+    .markdown-content pre code {
+      background-color: transparent;
+      padding: 0;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white dark:bg-dark shadow-sm sticky top-0 z-10">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-comments text-primary text-2xl"></i>
+        <h1 class="text-xl font-bold">AI聊天助手</h1>
+      </div>
+      <div class="flex items-center space-x-4">
+        <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+          <i class="fa fa-moon-o dark:hidden"></i>
+          <i class="fa fa-sun-o hidden dark:block"></i>
+        </button>
+        <button id="new-chat" class="flex items-center space-x-1 px-3 py-1.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
+          <i class="fa fa-plus-circle"></i>
+          <span>新对话</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要内容区 -->
+  <main class="flex-1 container mx-auto px-4 py-6 flex flex-col max-w-4xl">
+    <!-- 聊天消息区域 -->
+    <div id="messages-container" class="flex-1 overflow-y-auto scrollbar-hide mb-6 space-y-6">
+      <!-- 欢迎消息 -->
+      <div class="flex items-start message-appear">
+        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-white mr-3">
+          <i class="fa fa-robot"></i>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-4 py-3 shadow-sm max-w-[85%]">
+          <div class="markdown-content">
+            <p>你好！我是AI助手，支持Markdown格式显示：</p>
+            <ul>
+              <li>可以显示标题（# 标题）</li>
+              <li>可以显示列表</li>
+              <li>可以显示代码块</li>
+              <li>可以显示链接</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-4 mb-6">
+      <form id="chat-form" class="flex flex-col space-y-3">
+        <textarea 
+          id="user-input" 
+          placeholder="请输入你的问题..." 
+          class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary resize-none min-h-[100px]"
+          required
+        ></textarea>
+        <div class="flex justify-between items-center">
+          <div class="text-sm text-gray-500 dark:text-gray-400">
+            支持Markdown格式，按Enter发送，Shift+Enter换行
+          </div>
+          <button 
+            type="submit" 
+            id="send-button"
+            class="flex items-center space-x-2 px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span>发送</span>
+            <i class="fa fa-paper-plane"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white dark:bg-dark py-4 shadow-inner">
+    <div class="container mx-auto px-4 text-center text-sm text-gray-500 dark:text-gray-400">
+      <p>© 2024 AI聊天助手 | 支持Markdown格式显示</p>
+    </div>
+  </footer>
+
+  <script>
+    // 初始化代码高亮
+    document.addEventListener('DOMContentLoaded', () => {
+      hljs.highlightAll();
+    });
+    
+    // 全局变量 - 存储当前会话ID
+    let currentSessionId = null;
+    
+    // DOM元素
+    const messagesContainer = document.getElementById('messages-container');
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const sendButton = document.getElementById('send-button');
+    const themeToggle = document.getElementById('theme-toggle');
+    const newChatButton = document.getElementById('new-chat');
+    
+    // 初始化主题
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    
+    // 主题切换
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    });
+    
+    // 新对话
+    newChatButton.addEventListener('click', () => {
+      currentSessionId = null;
+      messagesContainer.innerHTML = `
+        <div class="flex items-start message-appear">
+          <div class="flex-shrink-0 h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-white mr-3">
+            <i class="fa fa-robot"></i>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-4 py-3 shadow-sm max-w-[85%]">
+            <div class="markdown-content">
+              <p>你好！我是AI助手，支持Markdown格式显示：</p>
+              <ul>
+                <li>可以显示标题（# 标题）</li>
+                <li>可以显示列表</li>
+                <li>可以显示代码块</li>
+                <li>可以显示链接</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      userInput.focus();
+    });
+    
+    // 处理表单提交
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const prompt = userInput.value.trim();
+      if (!prompt) return;
+      
+      // 清空输入框并禁用
+      userInput.value = '';
+      sendButton.disabled = true;
+      sendButton.innerHTML = '<i class="fa fa-spinner fa-spin"></i> <span>发送中...</span>';
+      
+      // 添加用户消息到界面（用户消息不需要Markdown解析）
+      addMessageToUI('user', prompt);
+      
+      try {
+        // 发送请求到后端
+        await sendStreamRequest(prompt);
+      } catch (error) {
+        console.error('请求失败:', error);
+        addMessageToUI('assistant', `抱歉，发生错误：${error.message}`, true);
+      } finally {
+        // 恢复按钮状态
+        sendButton.disabled = false;
+        sendButton.innerHTML = '<span>发送</span> <i class="fa fa-paper-plane"></i>';
+      }
+    });
+    
+    // 处理快捷键
+    userInput.addEventListener('keydown', (e) => {
+      // Enter键发送消息，Shift+Enter换行
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.dispatchEvent(new Event('submit'));
+      }
+    });
+    
+    // 发送流式请求到后端
+    async function sendStreamRequest(prompt) {
+      // 创建AI消息容器
+      const aiMessageElement = addMessageToUI('assistant', '', false, true);
+      const aiMessageContent = aiMessageElement.querySelector('.message-content');
+      
+      // 构建请求数据
+      const requestData = {
+        prompt: prompt
+      };
+      
+      // 如果有会话ID，添加到请求中
+      if (currentSessionId) {
+        requestData.session_id = currentSessionId;
+      }
+      
+      // 发送POST请求
+      const response = await fetch('/ai/stream-chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestData)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP错误，状态码: ${response.status}`);
+      }
+      
+      // 处理流式响应
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let aiFullResponse = '';
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        
+        // 解码并处理数据
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n\n');
+        
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const dataStr = line.slice(6).trim();
+            if (dataStr === '[DONE]') break;
+            
+            try {
+              const data = JSON.parse(dataStr);
+              
+              // 更新会话ID
+              if (data.session_id) {
+                currentSessionId = data.session_id;
+              }
+              
+              // 添加内容到AI消息
+              if (data.content && data.content.length > 0) {
+                aiFullResponse += data.content;
+                // 将Markdown转换为HTML并设置到页面
+                aiMessageContent.innerHTML = marked.parse(aiFullResponse);
+                
+                // 对代码块进行高亮处理
+                const codeBlocks = aiMessageContent.querySelectorAll('pre code');
+                codeBlocks.forEach(block => {
+                  hljs.highlightElement(block);
+                });
+                
+                // 自动滚动到底部
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+              }
+              
+              // 标记完成状态
+              if (data.is_complete) {
+                // 移除加载指示器
+                const loadingIndicator = aiMessageElement.querySelector('.loading-indicator');
+                if (loadingIndicator) {
+                  loadingIndicator.remove();
+                }
+              }
+            } catch (error) {
+              console.error('解析响应失败:', error);
+            }
+          }
+        }
+      }
+    }
+    
+    // 添加消息到界面
+    function addMessageToUI(role, content, isError = false, isLoading = false) {
+      // 创建消息容器
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'flex items-start message-appear';
+      
+      // 设置头像和样式
+      let avatar, messageClass, contentHtml;
+      
+      if (role === 'user') {
+        // 用户消息 - 不使用Markdown解析
+        messageDiv.className += ' justify-end';
+        avatar = `<div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white ml-3 order-2">
+                   <i class="fa fa-user"></i>
+                 </div>`;
+        messageClass = 'bg-primary text-white rounded-lg rounded-tr-none px-4 py-3 shadow-sm max-w-[85%] order-1';
+        contentHtml = `<p class="message-content">${escapeHtml(content)}</p>`;
+      } else {
+        // AI消息 - 使用Markdown容器
+        avatar = `<div class="flex-shrink-0 h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-white mr-3">
+                   <i class="fa fa-robot"></i>
+                 </div>`;
+        messageClass = `bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-4 py-3 shadow-sm max-w-[85%] ${isError ? 'border-l-4 border-red-500' : ''}`;
+        // 使用marked解析Markdown
+        contentHtml = `<div class="markdown-content message-content">${marked.parse(content)}</div>`;
+      }
+      
+      // 加载指示器
+      const loadingIndicator = isLoading ? `
+        <div class="loading-indicator flex space-x-1 mt-2">
+          <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
+          <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
+          <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+        </div>
+      ` : '';
+      
+      // 设置消息内容
+      messageDiv.innerHTML = `
+        ${avatar}
+        <div class="${messageClass}">
+          ${contentHtml}
+          ${loadingIndicator}
+        </div>
+      `;
+      
+      // 对代码块进行高亮处理
+      if (!isLoading && role === 'assistant') {
+        const codeBlocks = messageDiv.querySelectorAll('pre code');
+        codeBlocks.forEach(block => {
+          hljs.highlightElement(block);
+        });
+      }
+      
+      // 添加到容器并滚动到底部
+      messagesContainer.appendChild(messageDiv);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      
+      return messageDiv;
+    }
+    
+    // HTML转义函数，防止XSS攻击
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
