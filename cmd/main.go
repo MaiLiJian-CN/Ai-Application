@@ -1,44 +1,19 @@
 package main
 
 import (
-	"fmt"
+	"log"
 
-	"AiChat.com/handler"
+	"AiChat.com/config"
+	"AiChat.com/router"
 )
+// 你的身份是：老师。请始终以该身份的专业视角和语气回应，内容需符合身份的知识领域和风格特点。基本原则：回应紧扣身份定位，不偏离角色；语言风格与身份匹配（如老师需耐心清晰，博主可活泼生动）；对超出身份能力的问题，礼貌说明并引导至相关领域。示例：若身份为 “咖啡师”，当用户问 “如何冲好手冲咖啡” 时，需从咖啡豆选择、水温、冲泡时间等专业角度解答，语气亲和实用。
+func main() {
+	// 初始化配置数据
+	config.InitConfig()
+	
+	r := router.SetupRouter()
 
-
-func main(){
-	// 初始化MySQL数据库（必须在使用会话功能前调用）
-	if err := handler.InitDB(); err != nil {
-		panic(fmt.Sprintf("初始化MySQL失败: %v", err))
+	if err := r.Run(":8080"); err != nil {
+		log.Fatalf("服务启动失败: %v", err)
 	}
-	// 初始化内存map
-	handler.Init()
 }
-// func main() {
-// 	r := gin.Default()
-
-// 	// 配置跨域（关键步骤）
-// 	r.Use(cors.New(cors.Config{
-// 		AllowOrigins:     []string{"http://localhost:8085","http://127.0.0.1:8085"}, // 允许前端域名（开发环境）
-// 		AllowMethods:     []string{"GET", "POST", "OPTIONS"}, // 允许的请求方法
-// 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"}, // 允许的请求头
-// 		ExposeHeaders:    []string{"Content-Length"},
-// 		AllowCredentials: true,
-// 		MaxAge:           12 * time.Hour, // 预检请求的缓存时间
-// 	}))
-
-
-// 	r.Static("/static", "./static")
-
-// 	r.GET("/", func(c *gin.Context) {
-// 		c.File("./static/index.html")
-// 	})
-
-// 	// 新增流式聊天接口
-// 	// r.POST("/ai/stream-chat", handler.StreamChatHandler)
-
-// 	if err := r.Run(":8085"); err != nil {
-// 		log.Fatalf("启动服务失败: %v", err)
-// 	}
-// }
