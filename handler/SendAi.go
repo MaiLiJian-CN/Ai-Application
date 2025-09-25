@@ -181,7 +181,7 @@ func SetMessages(id string, role string, con string) []model.Message {
 func SetAiRequest(messages []model.Message) ([]byte, error) {
 	requestBody := model.ChatRequest{
 		Messages: messages,
-		Model:    Cfg.Model,
+		Model:    Model,
 		Stream:   true,
 	}
 
